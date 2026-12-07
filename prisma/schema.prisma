@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  banks     QuestionBank[]
+  createdAt DateTime       @default(now())
+}
+
+model QuestionBank {
+  id              String      @id @default(cuid())
+  roleId          String
+  role            Role        @relation(fields: [roleId], references: [id])
+  version         Int // 1, 2, 3 per role
+  durationMinutes Int
+  isActive        Boolean     @default(true) // only one active bank per role
+  approvedAt      DateTime?
+  questions       Question[]
+  candidates      Candidate[]
+  createdAt       DateTime    @default(now())
+
+  @@unique([roleId, version])
+}
+
+model Question {
+  id            String       @id @default(cuid())
+  bankId        String
+  bank          QuestionBank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  order         Int
+  text          String
+  options       Json // free-text strings, e.g. ["Apple", "Banana", "Carrot", "Mango"]
+  correctOption Int // 0-based index into options
+  answers       Answer[]
+}
+
+model Candidate {
+  id            String       @id @default(cuid())
+  name          String
+  email         String
+  slug          String       @unique
+  bankId        String
+  bank          QuestionBank @relation(fields: [bankId], references: [id])
+  status        Status       @default(INVITED)
+  startedAt     DateTime?
+  submittedAt   DateTime?
+  autoSubmitted Boolean      @default(false)
+  score         Float? // +1 correct, -0.25 wrong, 0 unanswered
+  maxScore      Int? // number of questions
+  interruptions Json         @default("[]") // [{ type: "camera" | "screen", at }] - no media stored
+  failedChecks  Int          @default(0)
+  lockedUntil   DateTime?
+  answers       Answer[]
+  createdAt     DateTime     @default(now())
+
+  @@unique([bankId, email])
+}
+
+model Answer {
+  candidateId    String
+  candidate      Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  questionId     String
+  question       Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOption Int?
+  updatedAt      DateTime  @updatedAt
+
+  @@id([candidateId, questionId])
+}
+
+enum Status {
+  INVITED
+  IN_PROGRESS
+  SUBMITTED
+}

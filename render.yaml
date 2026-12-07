@@ -1,0 +1,23 @@
+# Render Blueprint: backend API only. The database is Supabase Postgres; Netlify hosts the frontend (see netlify.toml).
+services:
+  - type: web
+    name: assessment-backend
+    runtime: docker
+    plan: starter            # free web services sleep when idle, which would delay timed auto-submits
+    healthCheckPath: /api/health
+    envVars:
+      # Supabase > Connect > Direct connection: host is db.<SUPABASE_PROJECT_REF>.supabase.co
+      - key: SUPABASE_PROJECT_REF
+        sync: false
+      - key: SUPABASE_DB_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true  # copy this value into Netlify as SESSION_SECRET (both must match)
+      - key: HR_EMAIL
+        sync: false
+      - key: HR_PASSWORD
+        sync: false
+      - key: APP_BASE_URL    # your Netlify site URL, e.g. https://ctruh-assess.netlify.app (used to build exam links)
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
