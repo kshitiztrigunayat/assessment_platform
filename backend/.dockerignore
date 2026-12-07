@@ -4,5 +4,4 @@ node_modules
 .env.*
 .git
 dist
-frontend
 *.tsbuildinfo

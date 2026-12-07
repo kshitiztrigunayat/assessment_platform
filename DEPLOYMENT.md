@@ -4,12 +4,12 @@ Two parts, served from **one domain** (`https://assessment.ctruh.com`):
 
 | Part | What | Where |
 | --- | --- | --- |
-| **Frontend** | Static single-page app: `frontend-dist/index.html` + `assets/` + `templates/` | S3 + CloudFront (or nginx) |
+| **Frontend** | Static single-page app: `frontend/dist/index.html` + `assets/` + `templates/` | S3 + CloudFront (or nginx) |
 | **Backend API** | Node container (`/api/*`: login, exams, grading) from `backend/` | ECS Fargate / App Runner / EC2 behind an ALB |
 | **Database** | PostgreSQL 14+ | RDS |
 
 ```
-                        ┌─ default (/, /hr, /login, /t/...) ─► S3 bucket (frontend-dist/)
+                        ┌─ default (/, /hr, /login, /t/...) ─► S3 bucket (frontend/dist/)
 Browser ─► CloudFront ──┤
  (assessment.ctruh.com) └─ /api/*  ─────────────────────────► ALB ─► backend container :3000 ─► RDS PostgreSQL
                                                   EventBridge (5 min) ─► POST /api/cron/sweep
@@ -32,21 +32,21 @@ docker push <acct>.dkr.ecr.<region>.amazonaws.com/assessment-backend:latest
 Run it as an ECS Fargate / App Runner service: container port **3000**, 0.5 vCPU / 1 GB or more, health check `GET /api/health`, ~60 s start period. Environment variables: see `DEPLOYMENT_HANDOFF.md`.
 
 ## 3. Frontend (static)
-Upload the **contents** of `frontend-dist/` (so `index.html` is at the bucket root):
+Build with `cd frontend && npm ci && npm run build`, then upload the **contents** of `frontend/dist/` (so `index.html` is at the bucket root):
 ```bash
-aws s3 sync frontend-dist/ s3://<bucket>/ --delete
-aws s3 cp frontend-dist/index.html s3://<bucket>/index.html --cache-control "no-cache"
+aws s3 sync frontend/dist/ s3://<bucket>/ --delete
+aws s3 cp frontend/dist/index.html s3://<bucket>/index.html --cache-control "no-cache"
 ```
 (`assets/*` are fingerprinted and can be cached for a year.)
 
 ## 4. CloudFront (one domain for both)
 1. Origin 1: the S3 bucket (Origin Access Control). Origin 2: the backend ALB.
-2. **Default behavior** → S3. Attach `cloudfront-spa-function.js` as a *viewer-request* CloudFront Function on this behavior only. It serves `index.html` for app routes (`/hr`, `/login`, `/t/<slug>/exam` …).
+2. **Default behavior** → S3. Attach `deploy/cloudfront-spa-function.js` as a *viewer-request* CloudFront Function on this behavior only. It serves `index.html` for app routes (`/hr`, `/login`, `/t/<slug>/exam` …).
 3. **Behavior `/api/*`** → ALB origin. Cache policy: *CachingDisabled*. Origin request policy: *AllViewer* (forwards cookies, headers, query strings). Allowed methods: all (GET, POST, DELETE …).
 4. Do **not** use CloudFront "custom error responses" for the SPA fallback (it would also rewrite API 404s). The function above handles it.
 5. Alternate domain name `assessment.ctruh.com`, ACM certificate (in us-east-1), Route 53 alias to the distribution.
 
-*No CloudFront?* `nginx.conf` does the same job on one host (static files + `/api/` proxy + SPA fallback).
+*No CloudFront?* `deploy/nginx.conf` does the same job on one host (static files + `/api/` proxy + SPA fallback).
 
 ## 5. Auto-submit scheduler
 EventBridge Scheduler, every 5 minutes:
@@ -63,6 +63,6 @@ Submits timed-out attempts when candidates close their tab. Optional but recomme
 
 ## Local development
 ```bash
-docker compose up --build            # Postgres + API on :3000   (or run Postgres yourself and `npm run dev` in backend/)
+cd backend && docker compose up --build     # Postgres + API on :3000
 cd frontend && npm install && npm run dev   # http://localhost:5173, /api proxied to :3000
 ```

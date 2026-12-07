@@ -5,7 +5,7 @@ For: the deployment team. Full steps are in [DEPLOYMENT.md](DEPLOYMENT.md); this
 ## What you are deploying
 | Item | Detail |
 | --- | --- |
-| Frontend | `frontend-dist/` : static site, **`index.html`** at its root. Upload to S3 (served by CloudFront) or any web server. |
+| Frontend | `frontend/` (build: `npm ci && npm run build` → `frontend/dist/`) : static site, **`index.html`** at its root. Upload to S3 (served by CloudFront) or any web server. |
 | Backend | `backend/` : API container (Node 22, port **3000**). Build the image from `backend/Dockerfile`. Handles login, exams, grading. |
 | Database | PostgreSQL 14+ (AWS RDS / Aurora PostgreSQL). Tables are created automatically on container start (`prisma migrate deploy`). |
 | Health check | `GET /api/health` → `200 {"ok":true}` (503 if the DB is unreachable) |
@@ -32,7 +32,7 @@ Put the secret ones in AWS Secrets Manager or SSM Parameter Store and inject the
 - [ ] RDS PostgreSQL instance and an empty database (e.g. `assessment`); automated backups on
 - [ ] DB security group allows port 5432 only from the app's security group
 - [ ] ECR repository; backend image built from `backend/` and pushed
-- [ ] S3 bucket with `frontend-dist/` contents at the root; CloudFront distribution with SPA function (default) and `/api/*` → ALB
+- [ ] S3 bucket with `frontend/dist/` contents at the root; CloudFront distribution with SPA function (default) and `/api/*` → ALB
 - [ ] ECS Fargate or App Runner service: port 3000, 0.5 vCPU / 1 GB minimum, health check `/api/health`, ~60 s start period
 - [ ] Load balancer with HTTPS certificate; DNS: `assessment.ctruh.com` pointing at it (ACM certificate for that domain); `APP_BASE_URL` set to that same URL
 - [ ] Secrets stored and mapped to the variables above

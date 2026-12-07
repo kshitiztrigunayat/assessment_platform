@@ -7,6 +7,7 @@ The full spec is in [Ctruh Assessment Platform — Claude Code Handoff.md](<./Ct
 ## Run locally
 
 ```bash
+cd backend
 cp .env.example .env          # then edit HR_EMAIL, HR_PASSWORD, SESSION_SECRET
 docker compose up -d db       # Postgres on :5432
 npm install
@@ -53,6 +54,6 @@ Fixed for every exam: **+1** correct, **−0.25** wrong, **0** not attempted. Th
 
 ## Structure & deploy
 
-- Root: backend API (Next.js route handlers + Prisma). `frontend/`: Vite + React single-page app (builds to `frontend/dist/index.html`).
-- Local: `npm run dev` (API on :3000) and `cd frontend && npm install && npm run dev` (UI on :5173).
+- `backend/`: API (Next.js route handlers + Prisma). `frontend/`: Vite + React single-page app (builds to `frontend/dist/index.html`). `deploy/`: nginx and CloudFront configs.
+- Local: `cd backend && npm run dev` (API on :3000) and `cd frontend && npm install && npm run dev` (UI on :5173).
 - AWS: see [DEPLOYMENT.md](DEPLOYMENT.md).
