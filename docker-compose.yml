@@ -1,4 +1,5 @@
-# Full stack locally: docker compose up --build   ->  http://localhost:3000
+# Database + API locally: docker compose up --build   ->  API on http://localhost:3000
+# Frontend: cd frontend && npm install && npm run dev   ->  http://localhost:5173 (proxies /api to :3000)
 # (On AWS, replace the db service with RDS and set DATABASE_URL accordingly.)
 services:
   db:
@@ -22,7 +23,7 @@ services:
       HR_EMAIL: hr@ctruh.com
       HR_PASSWORD: change-me
       SESSION_SECRET: replace-with-32-or-more-random-characters
-      APP_BASE_URL: http://localhost:3000
+      APP_BASE_URL: http://localhost:5173
       CRON_SECRET: change-me-too
 volumes:
   pgdata:

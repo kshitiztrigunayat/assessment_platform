@@ -8,11 +8,11 @@ The full spec is in [Ctruh Assessment Platform — Claude Code Handoff.md](<./Ct
 
 ```bash
 cp .env.example .env          # then edit HR_EMAIL, HR_PASSWORD, SESSION_SECRET
-docker compose up -d          # Postgres on :5432
+docker compose up -d db       # Postgres on :5432
 npm install
 npx prisma migrate dev        # creates the tables
 npx prisma db seed            # optional: sample role, 10 questions, 3 candidates (links are printed)
-npm run dev                   # http://localhost:3000
+npm run dev                   # API on http://localhost:3000 (UI: see below)
 ```
 
 Log in at `/login` with `HR_EMAIL` / `HR_PASSWORD`.
@@ -51,6 +51,8 @@ Fixed for every exam: **+1** correct, **−0.25** wrong, **0** not attempted. Th
 - **UI:** plain Tailwind components instead of shadcn/ui, to keep the project small. Easy to add later.
 - **Not built (v1 out of scope / open questions):** shuffling, tab-switch logging, pass marks, per-question editing, checking that the shared surface is the entire screen.
 
-## Deploy (AWS)
+## Structure & deploy
 
-See [DEPLOYMENT.md](DEPLOYMENT.md): one Docker image + AWS RDS PostgreSQL.
+- Root: backend API (Next.js route handlers + Prisma). `frontend/`: Vite + React single-page app (builds to `frontend/dist/index.html`).
+- Local: `npm run dev` (API on :3000) and `cd frontend && npm install && npm run dev` (UI on :5173).
+- AWS: see [DEPLOYMENT.md](DEPLOYMENT.md).

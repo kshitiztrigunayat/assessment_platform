@@ -5,12 +5,13 @@ For: the deployment team. Full steps are in [DEPLOYMENT.md](DEPLOYMENT.md); this
 ## What you are deploying
 | Item | Detail |
 | --- | --- |
-| Artifact | `assessment-platform-aws.zip` (source + Dockerfile). Build the image from the `Dockerfile` in the zip. |
-| App | Single Next.js 16 container (pages + API + grading), Node 22, listens on port **3000** |
+| Frontend | `frontend-dist/` : static site, **`index.html`** at its root. Upload to S3 (served by CloudFront) or any web server. |
+| Backend | `backend/` : API container (Node 22, port **3000**). Build the image from `backend/Dockerfile`. Handles login, exams, grading. |
 | Database | PostgreSQL 14+ (AWS RDS / Aurora PostgreSQL). Tables are created automatically on container start (`prisma migrate deploy`). |
 | Health check | `GET /api/health` → `200 {"ok":true}` (503 if the DB is unreachable) |
 | Scheduler | POST `/api/cron/sweep` every 5 minutes with `Authorization: Bearer <CRON_SECRET>` |
-| HTTPS | Required (ALB + ACM certificate, or App Runner's HTTPS URL) |
+| One domain | Frontend and `/api/*` must be on the same domain (CloudFront: default → S3, `/api/*` → ALB). See DEPLOYMENT.md §4. |
+| HTTPS | Required (ACM certificate) |
 
 ## Environment variables to add to the service
 
@@ -30,7 +31,8 @@ Put the secret ones in AWS Secrets Manager or SSM Parameter Store and inject the
 ## Infrastructure checklist
 - [ ] RDS PostgreSQL instance and an empty database (e.g. `assessment`); automated backups on
 - [ ] DB security group allows port 5432 only from the app's security group
-- [ ] ECR repository; image built from the zip and pushed
+- [ ] ECR repository; backend image built from `backend/` and pushed
+- [ ] S3 bucket with `frontend-dist/` contents at the root; CloudFront distribution with SPA function (default) and `/api/*` → ALB
 - [ ] ECS Fargate or App Runner service: port 3000, 0.5 vCPU / 1 GB minimum, health check `/api/health`, ~60 s start period
 - [ ] Load balancer with HTTPS certificate; DNS: `assessment.ctruh.com` pointing at it (ACM certificate for that domain); `APP_BASE_URL` set to that same URL
 - [ ] Secrets stored and mapped to the variables above
@@ -44,6 +46,7 @@ Put the secret ones in AWS Secrets Manager or SSM Parameter Store and inject the
 4. `curl -X POST -H "Authorization: Bearer <CRON_SECRET>" https://<APP_BASE_URL>/api/cron/sweep` returns `{"ok":true}`
 
 ## Notes
-- Run more than one task if you like; sessions are signed cookies, so no sticky sessions are needed as long as `SESSION_SECRET` matches.
+- Only the backend needs the environment variables; the frontend is plain static files.
+- Run more than one backend task if you like; sessions are signed cookies, so no sticky sessions are needed as long as `SESSION_SECRET` matches.
 - The sample seed (`npx tsx prisma/seed.ts`) is for demos only; skip it in production.
 - Rolling back: redeploy the previous image. Migrations only add to the schema.
